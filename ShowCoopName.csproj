@@ -27,8 +27,9 @@
   </ItemGroup>
 
   <ItemGroup>
-  	<Reference Include="Assembly-CSharp">
-  	  <HintPath>..\lib\Assembly-CSharp.dll</HintPath>
-  	</Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>..\lib\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>
