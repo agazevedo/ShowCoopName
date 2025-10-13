@@ -4,6 +4,7 @@ using HarmonyLib;
 using UnityEngine;
 using System;
 using System.Reflection;
+using BepInEx.Configuration;
 
 namespace ShowCoopName;
 
@@ -12,13 +13,20 @@ public class Plugin : BaseUnityPlugin
 {
     internal static new ManualLogSource Logger;
 
+    private ConfigEntry<bool> configDebugMode;
+    private ConfigEntry<bool> configToggleMod;
+
     private static FieldInfo rectField;
     private static FieldInfo canvasField;
 
     private void Awake()
     {
         Logger = base.Logger;
-        Logger.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} loaded!");
+        SetupSettings();
+        DebugLog($"Plugin {MyPluginInfo.PLUGIN_GUID} loaded!");
+
+        if (!configToggleMod.Value)
+            return;
 
         var harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
 
@@ -26,7 +34,7 @@ public class Plugin : BaseUnityPlugin
         var hudType = Type.GetType("HUDCoopPlayer, Assembly-CSharp");
         if (hudType == null)
         {
-            Logger.LogWarning("HUDCoopPlayer type not found!");
+            DebugLogWarning("HUDCoopPlayer type not found!");
             return;
         }
 
@@ -37,13 +45,14 @@ public class Plugin : BaseUnityPlugin
         var method = hudType.GetMethod("UpdateSizeAndOpacity", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         if (method == null)
         {
-            Logger.LogWarning("UpdateSizeAndOpacity method not found!");
+            DebugLogWarning("UpdateSizeAndOpacity method not found!");
             return;
         }
 
         // Apply postfix
         var postfix = typeof(Plugin).GetMethod(nameof(UpdateSizeAndOpacityPostfix), BindingFlags.Static | BindingFlags.NonPublic);
         harmony.Patch(method, postfix: new HarmonyMethod(postfix));
+        DebugLog("HUD patch applied");
     }
 
     /// <summary>
@@ -59,4 +68,35 @@ public class Plugin : BaseUnityPlugin
         if (rect != null) rect.localScale = Vector3.one;
         if (canvas != null) canvas.alpha = 1f;
     }
+
+    private void SetupSettings()
+    {
+        configDebugMode = Config.Bind(
+            "Settings",
+            "EnableDebugLogs",
+            false,
+            "Enable debug logging"
+        );
+
+        configToggleMod = Config.Bind(
+            "Settings",
+            "ToggleMod",
+            true,
+            "Force coop HUD to show player names"
+        );
+    }
+
+    #region Logging Helpers
+    private void DebugLog(string message)
+    {
+        if (configDebugMode.Value)
+            Logger.LogInfo(message);
+    }
+
+    private void DebugLogWarning(string message)
+    {
+        if (configDebugMode.Value)
+            Logger.LogWarning(message);
+    }
+    #endregion
 }
